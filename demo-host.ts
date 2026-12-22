@@ -4,6 +4,7 @@ import { start } from "./server";
 import { seedDemonstration } from "./demo-seed";
 
 let startupStage = "PORT";
+let startupFailure = "";
 async function run() {
   const env = process.env;
   const port = Number(env.PORT || 3100);
@@ -12,7 +13,8 @@ async function run() {
   const listener = createServer((req, res) => {
     if (handler) return handler(req, res);
     res.writeHead(503, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
-    res.end("Application is not ready.");
+    res.end("Application is not ready." +
+      (startupFailure ? "\nSetup reference: " + startupFailure : ""));
   });
   // Hostinger requires a listener before database checks and migrations finish.
   listener.listen(port, "127.0.0.1");
@@ -26,9 +28,11 @@ async function run() {
   startupStage = "BMC_ORIGIN";
   env.BMC_ORIGIN = (env.BMC_ORIGIN || "").trim();
   if (!env.BMC_ORIGIN.startsWith("https://")) throw Error("Invalid origin");
-  startupStage = "ADMIN_CREDENTIALS";
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14)
-    throw Error("Invalid administrator configuration");
+  startupStage = "ADMIN_EMAIL";
+  if (!env.ADMIN_EMAIL?.trim()) throw Error("Missing administrator email");
+  startupStage = "ADMIN_PASSWORD";
+  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14)
+    throw Error("Administrator password must contain at least 14 characters");
   env.ADMIN_EMAIL = env.ADMIN_EMAIL.trim().toLowerCase();
   startupStage = "POSTGRES_CONNECTION";
   const check = new Pool({ connectionString: env.BMC_DATABASE_URL, max: 1 });
@@ -60,8 +64,15 @@ async function run() {
   console.log("Authenticated demonstration listening on loopback port " + port);
 }
 run().catch((error: unknown) => {
+  const references: Record<string, string> = {
+    PORT: "BMC-00", BMC_DATABASE_URL: "BMC-01",
+    BMC_DEMO_DATABASE_CONFIRM: "BMC-02", BMC_ORIGIN: "BMC-03",
+    ADMIN_EMAIL: "BMC-04", ADMIN_PASSWORD: "BMC-05",
+    POSTGRES_CONNECTION: "BMC-06",
+    DATABASE_MIGRATIONS_OR_APPLICATION: "BMC-07",
+  };
+  startupFailure = references[startupStage] || "BMC-99";
   const code = (error as { code?: unknown })?.code;
   const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "CONFIG_OR_INITIALIZATION";
   console.error("Demonstration startup failed at " + startupStage + ": " + safeCode);
 });
-
