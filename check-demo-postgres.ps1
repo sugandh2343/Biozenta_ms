@@ -26,7 +26,7 @@ try {
   $env:ADMIN_EMAIL = 'admin@example.invalid'
   $env:ADMIN_PASSWORD = [guid]::NewGuid().ToString()
   $env:PORT = '3198'
-  $app = Start-Process -FilePath (Get-Command node).Source -ArgumentList 'server-entry.js' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru
+  $app = Start-Process -FilePath (Get-Command node).Source -ArgumentList 'dist/server-entry.js' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru
   $ready = $false
   for ($i=0; $i -lt 120; $i++) {
     if ($app.HasExited) { throw 'Demo host exited before readiness' }

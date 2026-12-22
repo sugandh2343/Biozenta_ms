@@ -5,7 +5,7 @@
   "main": "server-entry.js",
   "scripts": {
     "test": "node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx verify.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx pilot.test.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx restore.test.ts",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node prepare-server-entry.cjs",
     "worker": "tsx worker-main.ts",
     "start": "node server-entry.js",
     "start:standard": "tsx main.ts",
