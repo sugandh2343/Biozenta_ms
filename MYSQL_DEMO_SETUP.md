@@ -11,6 +11,6 @@ The full PostgreSQL application remains available. The MySQL demo has no outboun
 3. Keep `BMC_ORIGIN=https://biozentams.essivery.in`, `BMC_DEMO_DATABASE_CONFIRM=isolated`, a valid `ADMIN_EMAIL`, and an `ADMIN_PASSWORD` of at least 14 characters in environment variables.
 4. Redeploy the latest GitHub main branch. The app selects MySQL when `DATABASE_URL` begins with `mysql://`. If configuring manually, set `BMC_DB_DRIVER=mysql` and `BMC_MYSQL_URL` to the full private MySQL URL instead.
 
-Use a new, dedicated database. The app refuses databases containing tables outside its `bmc_demo_` prefix. On first startup it creates the administrator and synthetic records. Changing the environment password later does not reset the stored password.
+Use a new, dedicated database. The app refuses databases containing tables outside its `bmc_demo_` prefix. On first startup it creates the administrator and synthetic records. On subsequent MySQL demo startups, changing `ADMIN_PASSWORD` rotates the stored password and invalidates existing sessions. The administrator email must match the original account.
 
 To return to PostgreSQL, remove the MySQL URL and set `BMC_DB_DRIVER=postgres`, keeping a valid `BMC_DATABASE_URL` and its matching administrator credentials. Back up the MySQL demonstration data first.

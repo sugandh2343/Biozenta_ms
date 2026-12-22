@@ -83,9 +83,19 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
     if (Number(locks[0].owned)!==1) throw Error("Demo initialization is locked");
     locked = true;
     if (!email(adminEmail) || password.length < 14) throw Error("Invalid admin credentials");
-    const users = await query("select id,email from bmc_demo_users limit 2");
+    const users = await query("select id,email,secret from bmc_demo_users limit 2");
     if (!users.length) await query("insert into bmc_demo_users(email,secret) values(?,?)",[adminEmail,await argon.hash(password)]);
     else if (users.length !== 1 || users[0].email !== adminEmail) throw Error("Database belongs to another demo account");
+    else if (!await argon.verify(users[0].secret,password)) {
+      const secret=await argon.hash(password);
+      await init.beginTransaction();
+      try {
+        await init.execute("update bmc_demo_users set secret=? where id=?",[secret,users[0].id]);
+        await init.execute("delete from bmc_demo_sessions where user_id=?",[users[0].id]);
+        await init.execute("insert into bmc_demo_audit(action) values('Administrator credential rotated')");
+        await init.commit();
+      } catch(e) { await init.rollback(); throw e; }
+    }
     const count = await query("select count(*) as n from bmc_demo_records");
     if (!Number(count[0].n)) {
       const seed: [Kind,any][] = [

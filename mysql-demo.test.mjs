@@ -3,6 +3,7 @@ import { cp, mkdtemp, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import mysql from "mysql2/promise";
@@ -16,7 +17,8 @@ await admin.query("create database `"+name+"` character set utf8mb4");
 url.pathname="/"+name;
 const testUrl=url.toString();
 const folder=await mkdtemp(join(tmpdir(),"biozenta-mysql-"));
-const origin="http://127.0.0.1:3199", email="admin@example.invalid", password=randomUUID();
+const origin="http://127.0.0.1:3199", email="admin@example.invalid";
+let password=randomUUID();
 let child, browser, logs="";
 const launch=()=>{
   const p=spawn(process.execPath,[join(folder,"server-entry.js")],{cwd:folder,env:{...process.env,
@@ -75,6 +77,11 @@ try {
   await page.screenshot({path:"verification-screenshots/mysql-mobile.png",fullPage:true});
   await page.getByRole("button",{name:"Sign out"}).click();await page.getByRole("heading",{name:"Workspace sign in"}).waitFor();
   assert.equal((await post("logout",{},cookie)).status,204);
+  const oldPassword=password;
+  child.kill();await once(child,"exit");password=randomUUID();
+  child=launch();await wait();
+  assert.equal((await post("login",{email,password:oldPassword})).status,401);
+  assert.equal((await post("login",{email,password})).status,204);
   console.log("MySQL standalone startup, auth, access controls, persistence, import, campaign, workflow, CRM, business, calendar and Chrome PASS");
 } finally {
   if(browser)await browser.close();
