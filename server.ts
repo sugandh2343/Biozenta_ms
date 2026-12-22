@@ -11,6 +11,7 @@ import argon from "argon2";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { readFileSync } from "node:fs";
+import type { RequestListener } from "node:http";
 @Module({})
 class App {}
 const env = process.env;
@@ -22,6 +23,7 @@ export async function start(
   testTransport?: import("./dispatch").Transport,
   channelTest?: ChannelGateway,
   aiTest?: Assistant,
+  attachHandler?: (handler: RequestListener) => void,
 ) {
   if (requireMfa() && !/^[0-9a-f]{64}$/i.test(env.BMC_MFA_KEY || ""))
     throw Error("Mandatory MFA requires BMC_MFA_KEY");
@@ -292,7 +294,12 @@ export async function start(
   api.use((err: any, _req: any, res: any, _next: any) =>
     res.sendStatus(err.status === 413 ? 413 : 500),
   );
-  await app.listen(port, "127.0.0.1");
+  if (attachHandler) {
+    await app.init();
+    attachHandler((req, res) => api(req as any, res as any));
+  } else {
+    await app.listen(port, "127.0.0.1");
+  }
   return async () => {
     await stopRuns();
     await shutdown();

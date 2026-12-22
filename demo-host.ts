@@ -1,16 +1,25 @@
 import { Pool } from "pg";
+import { createServer, type RequestListener } from "node:http";
 import { start } from "./server";
 import { seedDemonstration } from "./demo-seed";
 
 async function run() {
   const env = process.env;
+  const port = Number(env.PORT || 3100);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid PORT");
+  let handler: RequestListener | undefined;
+  const listener = createServer((req, res) => {
+    if (handler) return handler(req, res);
+    res.writeHead(503, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+    res.end("Application is not ready.");
+  });
+  // Hostinger requires a listener before database checks and migrations finish.
+  listener.listen(port, "127.0.0.1");
   if (!env.BMC_DATABASE_URL?.startsWith("postgresql://") ||
       env.BMC_DEMO_DATABASE_CONFIRM !== "isolated" ||
       !env.BMC_ORIGIN?.startsWith("https://") ||
       !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14)
     throw Error("Set an isolated PostgreSQL URL, HTTPS origin, demo confirmation and administrator credentials");
-  const port = Number(env.PORT || 3100);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid PORT");
   env.ADMIN_EMAIL = env.ADMIN_EMAIL.toLowerCase();
   const check = new Pool({ connectionString: env.BMC_DATABASE_URL, max: 1 });
   try {
@@ -30,10 +39,17 @@ async function run() {
       delete env[key];
   }
   env.BMC_DEMONSTRATION = "true";
-  await start(env.BMC_DATABASE_URL, port, seedDemonstration);
+  const stop = await start(env.BMC_DATABASE_URL, port, seedDemonstration,
+    undefined, undefined, undefined, h => { handler = h; });
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.once(signal, () => {
+      listener.close(() => { void stop().finally(() => process.exit(0)); });
+    });
+  }
   console.log("Authenticated demonstration listening on loopback port " + port);
 }
-run().catch(() => {
-  console.error("Demonstration startup failed. Check database and environment configuration.");
-  process.exitCode = 1;
+run().catch((error: unknown) => {
+  const code = (error as { code?: unknown })?.code;
+  const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "CONFIG_OR_INITIALIZATION";
+  console.error("Demonstration startup failed: " + safeCode);
 });
