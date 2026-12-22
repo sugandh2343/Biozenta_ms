@@ -1,5 +1,4 @@
 import { Pool, type PoolClient } from "pg";
-import { PGlite } from "@electric-sql/pglite";
 interface Queryable {
   query<T = unknown>(sql: string, args?: any[]): Promise<{ rows: T[] }>;
 }
@@ -17,7 +16,10 @@ function queries(connection: Pool | PoolClient): Queryable {
   };
 }
 export function database(dir: string): Database {
-  if (!dir.startsWith("postgresql://")) return new PGlite(dir);
+  if (!dir.startsWith("postgresql://")) {
+    const { PGlite } = require("@electric-sql/pglite") as typeof import("@electric-sql/pglite");
+    return new PGlite(dir);
+  }
   const pool = new Pool({ connectionString: dir, max: 6 });
   return {
     ...queries(pool),

@@ -10,6 +10,7 @@ foreach ($key in @('PGPASSWORD','BMC_DATABASE_URL','BMC_DEMO_DATABASE_CONFIRM','
 }
 $name = 'demo_test_' + [guid]::NewGuid().ToString('N')
 $app = $null
+$standalone = Join-Path ([IO.Path]::GetTempPath()) ('biozenta-standalone-' + [guid]::NewGuid().ToString('N'))
 $started = $false
 $created = $false
 try {
@@ -26,10 +27,16 @@ try {
   $env:ADMIN_EMAIL = 'admin@example.invalid'
   $env:ADMIN_PASSWORD = [guid]::NewGuid().ToString()
   $env:PORT = '3198'
-  $app = Start-Process -FilePath (Get-Command node).Source -ArgumentList 'dist/server-entry.js' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist') -Destination $standalone -Recurse
+  $entry = Join-Path $standalone 'server-entry.js'
+  $errorLog = Join-Path $standalone 'startup-error.log'
+  $app = Start-Process -FilePath (Get-Command node).Source -ArgumentList ('"' + $entry + '"') -WorkingDirectory $standalone -WindowStyle Hidden -RedirectStandardError $errorLog -PassThru
   $ready = $false
   for ($i=0; $i -lt 120; $i++) {
-    if ($app.HasExited) { throw 'Demo host exited before readiness' }
+    if ($app.HasExited) {
+      $detail = (Get-Content $errorLog -TotalCount 8) -join ' '
+      throw "Demo host exited before readiness: $detail"
+    }
     try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:3198/ready' -TimeoutSec 1; if ($r.StatusCode -eq 204) { $ready = $true; break } } catch {}
     Start-Sleep -Milliseconds 500
   }
@@ -42,6 +49,13 @@ try {
   Write-Output 'PostgreSQL demo startup, migrations, synthetic seed and login PASS'
 } finally {
   if ($app -and !$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+  $resolved = [IO.Path]::GetFullPath($standalone)
+  $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+  if ([IO.Path]::GetDirectoryName($resolved) -eq $tempRoot -and
+      [IO.Path]::GetFileName($resolved) -match '^biozenta-standalone-[0-9a-f]{32}$' -and
+      (Test-Path -LiteralPath $resolved)) {
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+  }
   if ($created -and $started) { & "$bin\dropdb.exe" -h 127.0.0.1 -p $Port -U bmc_test --if-exists $name }
   if ($started) { & "$bin\pg_ctl.exe" -D $root -w stop }
   foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }

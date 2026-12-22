@@ -6,7 +6,7 @@ From the application root, run `npm ci`, `npm run build` and `npm run demo`. The
 
 For a Node.js hosting build, set the root directory to `.`, build command to `npm run build`, and entry file to `server-entry.js`. The JavaScript entry point loads the TypeScript demonstration server. Deploy from the repository root with the SQL files present. Do not select `index.html` or the frontend `dist` directory as the server entry point.
 
-The build also emits `dist/server-entry.js` for hosts that resolve Nest entries relative to the output directory. Keep the full repository available at runtime, including the root entry point, TypeScript sources and SQL migrations.
+The build emits a standalone `dist/server-entry.js` with the server bundle, SQL migrations and runtime dependencies in `dist`. Build on the target operating system so the copied Argon2 native binding matches the host. The standalone output was tested from a separate directory against PostgreSQL. PDF export still requires a compatible Chrome installation.
 
 Set these values through the host's private environment or secret manager:
 
