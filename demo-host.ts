@@ -3,6 +3,7 @@ import { createServer, type RequestListener } from "node:http";
 import { start } from "./server";
 import { seedDemonstration } from "./demo-seed";
 
+let startupStage = "PORT";
 async function run() {
   const env = process.env;
   const port = Number(env.PORT || 3100);
@@ -15,12 +16,21 @@ async function run() {
   });
   // Hostinger requires a listener before database checks and migrations finish.
   listener.listen(port, "127.0.0.1");
-  if (!env.BMC_DATABASE_URL?.startsWith("postgresql://") ||
-      env.BMC_DEMO_DATABASE_CONFIRM !== "isolated" ||
-      !env.BMC_ORIGIN?.startsWith("https://") ||
-      !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14)
-    throw Error("Set an isolated PostgreSQL URL, HTTPS origin, demo confirmation and administrator credentials");
-  env.ADMIN_EMAIL = env.ADMIN_EMAIL.toLowerCase();
+  startupStage = "BMC_DATABASE_URL";
+  const rawUrl = (env.BMC_DATABASE_URL || "").trim()
+    .replace(/^BMC_DATABASE_URL=/, "").replace(/^(['"])(.*)\1$/, "$2");
+  env.BMC_DATABASE_URL = rawUrl.replace(/^postgres:\/\//, "postgresql://");
+  if (!env.BMC_DATABASE_URL.startsWith("postgresql://")) throw Error("Invalid database URL");
+  startupStage = "BMC_DEMO_DATABASE_CONFIRM";
+  if (env.BMC_DEMO_DATABASE_CONFIRM?.trim() !== "isolated") throw Error("Invalid demo confirmation");
+  startupStage = "BMC_ORIGIN";
+  env.BMC_ORIGIN = (env.BMC_ORIGIN || "").trim();
+  if (!env.BMC_ORIGIN.startsWith("https://")) throw Error("Invalid origin");
+  startupStage = "ADMIN_CREDENTIALS";
+  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14)
+    throw Error("Invalid administrator configuration");
+  env.ADMIN_EMAIL = env.ADMIN_EMAIL.trim().toLowerCase();
+  startupStage = "POSTGRES_CONNECTION";
   const check = new Pool({ connectionString: env.BMC_DATABASE_URL, max: 1 });
   try {
     const exists = await check.query("select to_regclass('public.users') as users, to_regclass('public.organizations') as organizations");
@@ -39,6 +49,7 @@ async function run() {
       delete env[key];
   }
   env.BMC_DEMONSTRATION = "true";
+  startupStage = "DATABASE_MIGRATIONS_OR_APPLICATION";
   const stop = await start(env.BMC_DATABASE_URL, port, seedDemonstration,
     undefined, undefined, undefined, h => { handler = h; });
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -51,5 +62,6 @@ async function run() {
 run().catch((error: unknown) => {
   const code = (error as { code?: unknown })?.code;
   const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "CONFIG_OR_INITIALIZATION";
-  console.error("Demonstration startup failed: " + safeCode);
+  console.error("Demonstration startup failed at " + startupStage + ": " + safeCode);
 });
+
