@@ -27,7 +27,14 @@ const launch=()=>{
 const wait=async()=>{for(let i=0;i<120;i++){try{if((await fetch(origin+"/ready")).status===204)return;}catch{} await new Promise(r=>setTimeout(r,500));}throw Error("Readiness timed out: "+logs.slice(-400));};
 try {
   await cp("dist",folder,{recursive:true});
-  child=launch();await wait();
+  child=launch();
+  let early;
+  for(let i=0;i<100;i++){
+    try { early=await fetch(origin+"/api/login",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify({email,password})});break; }
+    catch { await new Promise(r=>setTimeout(r,100)); }
+  }
+  assert.equal(early?.status,204,"cold-start login");
+  await wait();
   for(const path of ["/server-entry.js","/schema.sql","/node_modules/argon2/package.json"])
     assert.equal((await fetch(origin+path)).status,404,path);
   const post=async(path,data,cookie="")=>fetch(origin+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin,Cookie:cookie},body:JSON.stringify(data)});

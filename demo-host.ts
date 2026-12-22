@@ -11,7 +11,15 @@ async function run() {
   const port = Number(env.PORT || 3100);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid PORT");
   let handler: RequestListener | undefined;
-  const listener = createServer((req, res) => {
+  const listener = createServer(async (req, res) => {
+    // Requests can arrive while Hostinger is starting a fresh worker.
+    // Wait for initialization instead of rejecting a sign-in mid-startup.
+    if (!handler && req.url !== "/ready") {
+      const deadline = Date.now() + 25000;
+      while (!handler && !startupFailure && Date.now() < deadline && !res.destroyed)
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    if (res.destroyed) return;
     if (handler) return handler(req, res);
     res.writeHead(503, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
     res.end("Application is not ready." +

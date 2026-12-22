@@ -25,7 +25,7 @@ const fields:Record<string,[string,string,string?][]> = {
 };
 async function api(path:string, data?:unknown) {
   const r=await fetch("/api/"+path,data===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-  if(!r.ok) throw Error(r.status===401?"Please sign in with valid credentials.":r.status===409?"This record conflicts with an existing record.":r.status===429?"Please try again in a minute.":"Request failed. Check the fields and try again.");
+  if(!r.ok) throw Error(r.status===401?"Email or password is incorrect.":r.status===503?"The workspace is starting. Please try again shortly.":r.status===409?"This record conflicts with an existing record.":r.status===429?"Please try again in a minute.":"Request failed. Check the fields and try again.");
   return r.status===204?null:r.json();
 }
 function csvDownload(rows:Record<string,any>[], filename:string) {

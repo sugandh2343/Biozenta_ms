@@ -210,6 +210,7 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
       res.sendStatus(204);
     });
     app.get("/",(_,res)=>res.sendFile(resolve(process.env.BMC_ASSET_DIR || "dist","mysql-demo.html")));
+    app.get("/favicon.ico",(_,res)=>res.redirect(302,"/assets/biozenta-icon.svg"));
     app.use("/assets",express.static(resolve(process.env.BMC_ASSET_DIR || "dist","assets"),{index:false}));
     app.use((err:any,_req:any,res:any,_next:any)=>res.sendStatus(err?.status===413?413:500));
     attach(app as unknown as RequestListener);
