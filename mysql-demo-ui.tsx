@@ -40,10 +40,23 @@ function App() {
   const [page,setPage]=useState(0),[drawer,setDrawer]=useState(false),[search,setSearch]=useState("");
   const [editing,setEditing]=useState<{kind:string;id?:number;data:Record<string,any>}|null>(null);
   const [preview,setPreview]=useState(false),[notice,setNotice]=useState("");
+  const [publicEnabled,setPublicEnabled]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const refresh=async()=>setItems(await api("demo/records"));
-  useEffect(()=>{api("me").then(setUser).catch(()=>setUser(null));},[]);
-  useEffect(()=>{if(user)refresh().catch(e=>setError(e.message));},[user]);
+  const openPublic=async()=>{
+    try {
+      const result=await api("demo/public");
+      setPublicEnabled(!!result.enabled);
+      if(result.enabled){setItems(result.records);setUser({public:true});}
+      else {setItems([]);setUser(null);}
+    } catch {setUser(null);}
+  };
+  useEffect(()=>{
+    if(sessionStorage.getItem("bmc-workspace-session"))
+      api("me").then(setUser).catch(()=>{sessionStorage.removeItem("bmc-workspace-session");void openPublic();});
+    else void openPublic();
+  },[]);
+  useEffect(()=>{if(user&&!user.public)refresh().catch(e=>setError(e.message));},[user]);
   useEffect(()=>{if(editing)dialog.current?.showModal();},[!!editing]);
   const kind=pages[page][1], title=pages[page][0];
   const rows=items.filter(x=>x.kind===kind);
@@ -57,18 +70,20 @@ function App() {
   };
   const change=(key:string,value:any)=>setEditing(e=>e?{...e,data:{...e.data,[key]:value}}:e);
   const save=async(e:React.FormEvent)=>{
-    e.preventDefault();if(!editing)return;
+    e.preventDefault();if(!editing||user?.public)return;
     try {await api("demo/records",editing);setEditing(null);await refresh();setNotice("Record saved.");setError("");}
     catch(e:any){setError(e.message);}
   };
   if(user===undefined)return <div className="center">Loading workspace…</div>;
   if(!user)return <div className="login-bg"><form className="login-card" onSubmit={async e=>{
-    e.preventDefault();setError("");try{await api("login",Object.fromEntries(new FormData(e.currentTarget)));setUser(await api("me"));}catch(e:any){setError(e.message);}
+    e.preventDefault();setError("");try{await api("login",Object.fromEntries(new FormData(e.currentTarget)));const me=await api("me");sessionStorage.setItem("bmc-workspace-session","1");setUser(me);go(0);}catch(e:any){setError(e.message);}
   }}><div className="brand"><span className="mark"><Layers/></span><div>Biozenta<small>Marketing Cloud</small></div></div>
     <h1>Workspace sign in</h1><p>Access your controlled demonstration workspace.</p>
     <label>Email<input name="email" type="email" autoComplete="username" required/></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
-    {error&&<p role="alert" className="error">{error}</p>}<button>Sign in</button><small>Demonstration environment · No live sending</small>
+    {error&&<p role="alert" className="error">{error}</p>}<button>Sign in</button>
+    {publicEnabled&&<button type="button" className="secondary" onClick={()=>{setError("");go(0);void openPublic();}}>View public demo</button>}
+    <small>Demonstration environment · No live sending</small>
   </form></div>;
   const nav=<>{pages.map(([label,,Icon],i)=><button key={label} className={page===i?"active":""} onClick={()=>go(i)}><Icon size={19}/>{label}</button>)}</>;
   const counts=(k:string)=>items.filter(x=>x.kind===k).length;
@@ -77,11 +92,13 @@ function App() {
     <aside><div className="brand"><span className="mark"><Layers/></span><div>Biozenta<small>Marketing Cloud</small></div></div><div className="nav-label">WORKSPACE</div><nav>{nav}</nav></aside>
     {drawer&&<div className="drawer"><button className="close" onClick={()=>setDrawer(false)}><X/> Close</button><nav>{nav}</nav></div>}
     <section className="content"><header><button className="menu" onClick={()=>setDrawer(true)} aria-label="Open navigation"><Menu/></button>
-      <span className="badge">Demo workspace</span><div className="account">{user.email}<button aria-label="Sign out" onClick={async()=>{await api("logout",{});setUser(null);setItems([]);go(0);}}><LogOut size={18}/></button></div>
+      <span className="badge">{user.public?"Public demo · Read-only":"Demo workspace"}</span><div className="account">{user.public?
+        <button className="secondary" onClick={()=>{setUser(null);setError("");}}>Workspace sign in</button>:
+        <>{user.email}<button aria-label="Sign out" onClick={async()=>{await api("logout",{});sessionStorage.removeItem("bmc-workspace-session");go(0);await openPublic();}}><LogOut size={18}/></button></>}</div>
     </header><main>
       <div className="heading"><div><small>BI O Z E N T A / WORKSPACE</small><h1>{title}</h1>
         <p>{page===0?"Workspace activity and records at a glance.":"Manage demonstration records in your workspace."}</p></div>
-        {kind&&kind!=="reports"&&<button onClick={()=>edit()}><Plus size={18}/> Add {kind}</button>}
+        {!user.public&&kind&&kind!=="reports"&&<button onClick={()=>edit()}><Plus size={18}/> Add {kind}</button>}
       </div>
       {error&&!editing&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="notice">{notice}</p>}
       {(page===0||kind==="reports")?<>
@@ -93,7 +110,7 @@ function App() {
         {kind==="reports"&&<button onClick={()=>csvDownload(items.map(x=>({kind:x.kind,name:x.data.name,created:x.createdAt})),"workspace-report.csv")} disabled={!items.length}><Download size={16}/> Export report</button>}
       </>:<>
         <div className="tools"><label className="search"><Search size={17}/><input placeholder={"Search "+title.toLowerCase()} value={search} onChange={e=>setSearch(e.target.value)}/></label>
-          {kind==="contact"&&<label className="file">Import CSV<input type="file" accept=".csv,text/csv" onChange={async e=>{
+          {!user.public&&kind==="contact"&&<label className="file">Import CSV<input type="file" accept=".csv,text/csv" onChange={async e=>{
             const f=e.target.files?.[0];if(!f)return;try{let r=await api("demo/import",{csv:await f.text()});await refresh();setNotice(r.added+" added, "+r.duplicates+" duplicates.");setError("");}catch(e:any){setError(e.message);}e.target.value="";
           }}/></label>}
           {kind==="contact"&&<button className="secondary" onClick={()=>csvDownload(rows.map(x=>x.data),"contacts.csv")} disabled={!rows.length}><Download size={16}/> Export</button>}
@@ -101,24 +118,23 @@ function App() {
         {kind==="deal"&&<div className="pipeline">{["New","Qualified","Proposal","Won","Lost"].map(stage=><article key={stage}><h3>{stage}</h3>{filtered.filter(x=>x.data.stage===stage).map(x=><button className="cardlink" key={x.id} onClick={()=>edit(x)}>{x.data.name}<small>{x.data.amount}</small></button>)}</article>)}</div>}
         <article className="tablebox"><table><thead><tr><th>Name</th><th>Details</th><th>Action</th></tr></thead><tbody>
           {filtered.map(x=><tr key={x.id}><td><b>{x.data.name}</b></td><td>{x.data.email||x.data.status||x.data.stage||x.data.type||x.data.date||x.data.description||"—"}</td><td>
-            <button className="secondary" onClick={()=>edit(x)} disabled={kind==="campaign"&&x.data.status!=="Draft"}>Edit</button>
-            {kind==="campaign"&&x.data.status==="Draft"&&<button className="secondary" onClick={async()=>{try{await api("demo/campaign-submit",{id:x.id});await refresh();setNotice("Submitted for approval.");}catch(e:any){setError(e.message);}}}>Submit</button>}
+            <button className="secondary" onClick={()=>edit(x)}>{user.public||kind==="campaign"&&x.data.status!=="Draft"?"View":"Edit"}</button>
+            {!user.public&&kind==="campaign"&&x.data.status==="Draft"&&<button className="secondary" onClick={async()=>{try{await api("demo/campaign-submit",{id:x.id});await refresh();setNotice("Submitted for approval.");}catch(e:any){setError(e.message);}}}>Submit</button>}
           </td></tr>)}
         </tbody></table>{!filtered.length&&<p className="empty">No matching records. Add one to get started.</p>}</article>
         {kind==="segment"&&rows.map(s=><article key={s.id}><h3>{s.data.name}</h3><p>{items.filter(c=>c.kind==="contact"&&segmentMatch(c,s)).length} matching contacts</p></article>)}
       </>}
     </main></section>
     {editing&&<dialog ref={dialog} onCancel={()=>{setEditing(null);setError("");}}><form onSubmit={save}>
-      <div className="dialoghead"><h2>{editing.id?"Edit":"Add"} {editing.kind}</h2><button type="button" className="secondary" onClick={()=>{setEditing(null);setError("");}}><X size={17}/></button></div>
+      <div className="dialoghead"><h2>{user.public?"View":editing.id?"Edit":"Add"} {editing.kind}</h2><button type="button" className="secondary" onClick={()=>{setEditing(null);setError("");}}><X size={17}/></button></div>
+      <fieldset disabled={!!user.public} className="record-fields">
       <label>Name<input required value={editing.data.name||""} onChange={e=>change("name",e.target.value)}/></label>
       {(fields[editing.kind]||[]).map(([key,label,type])=><label key={key}>{label}
         {type==="textarea"?<textarea value={editing.data[key]||""} onChange={e=>change(key,e.target.value)} rows={key==="body"?6:3}/>:
         type?.includes("|")?<select value={editing.data[key]||type.split("|")[0]} onChange={e=>change(key,e.target.value)}>{type.split("|").map(v=><option key={v}>{v}</option>)}</select>:
         <input type={type||"text"} value={editing.data[key]||""} required={["email","date","field","value"].includes(key)} onChange={e=>change(key,e.target.value)}/>}
       </label>)}
-      {editing.kind==="campaign"&&<><button type="button" className="secondary" onClick={()=>change("body",(editing.data.body||"")+"\n\nNew content block")}>Add text block</button>
-        <button type="button" className="secondary" onClick={()=>setPreview(!preview)}>{preview?"Hide preview":"Preview email"}</button>
-        {preview&&<article><h3>{editing.data.subject||"Email subject"}</h3><p style={{whiteSpace:"pre-wrap"}}>{editing.data.body||"No content yet."}</p></article>}</>}
+      {editing.kind==="campaign"&&!user.public&&<button type="button" className="secondary" onClick={()=>change("body",(editing.data.body||"")+"\n\nNew content block")}>Add text block</button>}
       {editing.kind==="workflow"&&<><h3>Connected steps</h3>{(editing.data.nodes||[]).map((n:any,i:number)=><div className="node" key={i}>
         <select value={n.type} onChange={e=>change("nodes",editing.data.nodes.map((x:any,j:number)=>i===j?{...x,type:e.target.value}:x))}>
           {["trigger","condition","action","delay"].map(t=><option key={t}>{t}</option>)}</select>
@@ -126,7 +142,10 @@ function App() {
         {n.type==="delay"&&<input type="number" min="0" placeholder="Minutes" value={n.minutes||0} onChange={e=>change("nodes",editing.data.nodes.map((x:any,j:number)=>i===j?{...x,minutes:Number(e.target.value)}:x))}/>}
         <button type="button" className="secondary" onClick={()=>change("nodes",editing.data.nodes.filter((_:any,j:number)=>i!==j))}>Remove</button>
       </div>)}<button type="button" className="secondary" onClick={()=>change("nodes",[...editing.data.nodes,{type:"condition",label:""}])}>Add step</button><p>Configuration only. No live dispatch.</p></>}
-      {error&&<p role="alert" className="error">{error}</p>}<div className="actions"><button>Save record</button><button type="button" className="secondary" onClick={()=>{setEditing(null);setError("");}}>Cancel</button></div>
+      </fieldset>
+      {editing.kind==="campaign"&&<><button type="button" className="secondary" onClick={()=>setPreview(!preview)}>{preview?"Hide preview":"Preview email"}</button>
+        {preview&&<article><h3>{editing.data.subject||"Email subject"}</h3><p style={{whiteSpace:"pre-wrap"}}>{editing.data.body||"No content yet."}</p></article>}</>}
+      {error&&<p role="alert" className="error">{error}</p>}<div className="actions">{!user.public&&<button>Save record</button>}<button type="button" className="secondary" onClick={()=>{setEditing(null);setError("");}}>{user.public?"Close":"Cancel"}</button></div>
     </form></dialog>}
   </div>;
 }

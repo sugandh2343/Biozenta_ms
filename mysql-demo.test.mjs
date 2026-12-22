@@ -40,6 +40,13 @@ try {
   for(const path of ["/server-entry.js","/schema.sql","/node_modules/argon2/package.json"])
     assert.equal((await fetch(origin+path)).status,404,path);
   const post=async(path,data,cookie="")=>fetch(origin+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin,Cookie:cookie},body:JSON.stringify(data)});
+  const publicResponse=await fetch(origin+"/api/demo/public");
+  assert.equal(publicResponse.status,200);
+  const publicDemo=await publicResponse.json();
+  assert.equal(publicDemo.enabled,true);
+  assert.ok(publicDemo.records.some(x=>x.kind==="contact"));
+  assert.ok(!JSON.stringify(publicDemo).includes(email));
+  assert.equal((await post("demo/records",{kind:"list",data:{name:"Unauthorized"}})).status,401);
   assert.equal((await fetch(origin+"/api/demo/records")).status,401);
   assert.equal((await fetch(origin+"/api/login",{method:"POST",headers:{"Content-Type":"application/json",Origin:"https://other.invalid"},body:JSON.stringify({email,password})})).status,403);
   const login=await post("login",{email,password});assert.equal(login.status,204);
@@ -56,6 +63,7 @@ try {
   ]) assert.equal((await post("demo/records",{kind,data},cookie)).status,204,kind);
   assert.equal((await post("demo/import",{csv:"name,email,list\nImported sample,"+randomUUID()+"@example.invalid,Clinicians"},cookie)).status,200);
   const records=await (await fetch(origin+"/api/demo/records",{headers:{Cookie:cookie}})).json();
+  assert.ok(!JSON.stringify(await (await fetch(origin+"/api/demo/public")).json()).includes(id),"private records must not appear publicly");
   const campaign=records.filter(x=>x.kind==="campaign").at(-1);
   assert.equal((await post("demo/campaign-submit",{id:campaign.id},cookie)).status,204);
   const deal=records.filter(x=>x.kind==="deal").at(-1);
@@ -66,8 +74,17 @@ try {
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   const browserErrors=[];page.on("pageerror",e=>browserErrors.push(e.message));
   const home=await page.goto(origin);
-  try { await page.getByLabel("Email").waitFor({timeout:10000}); }
-  catch { throw Error("Login page unavailable: HTTP "+home.status()+"; "+(await page.locator("body").innerText()).slice(0,200)+"; "+browserErrors.join("; ")); }
+  try { await page.getByRole("heading",{name:"Overview"}).waitFor({timeout:10000}); }
+  catch { throw Error("Public home unavailable: HTTP "+home.status()+"; "+(await page.locator("body").innerText()).slice(0,200)+"; "+browserErrors.join("; ")); }
+  await page.getByText("Public demo · Read-only").waitFor();
+  await mkdir("verification-screenshots",{recursive:true});
+  await page.screenshot({path:"verification-screenshots/mysql-public-home.png",fullPage:true});
+  await page.getByRole("button",{name:"Contacts",exact:true}).click();
+  await page.getByRole("button",{name:"View",exact:true}).first().click();
+  assert.equal(await page.getByRole("button",{name:"Save record"}).count(),0);
+  await page.getByRole("button",{name:"Close",exact:true}).click();
+  await page.getByRole("button",{name:"Workspace sign in"}).click();
+  await page.getByLabel("Email").waitFor();
   await page.getByLabel("Email").fill(email);await page.getByLabel("Password").fill(password);
   await page.getByRole("button",{name:"Sign in"}).click();await page.getByRole("heading",{name:"Overview"}).waitFor();
   await mkdir("verification-screenshots",{recursive:true});await page.screenshot({path:"verification-screenshots/mysql-desktop.png",fullPage:true});
@@ -75,7 +92,8 @@ try {
   await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Open navigation"}).click();
   await page.getByRole("button",{name:"Campaigns",exact:true}).click();await page.getByText("Pending approval").last().waitFor();
   await page.screenshot({path:"verification-screenshots/mysql-mobile.png",fullPage:true});
-  await page.getByRole("button",{name:"Sign out"}).click();await page.getByRole("heading",{name:"Workspace sign in"}).waitFor();
+  await page.getByRole("button",{name:"Sign out"}).click();await page.getByRole("heading",{name:"Overview"}).waitFor();
+  await page.getByText("Public demo · Read-only").waitFor();
   assert.equal((await post("logout",{},cookie)).status,204);
   const oldPassword=password;
   child.kill();await once(child,"exit");password=randomUUID();

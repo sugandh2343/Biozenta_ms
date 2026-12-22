@@ -4,6 +4,11 @@ The temporary MySQL/MariaDB mode provides a separate, authenticated demonstratio
 
 The full PostgreSQL application remains available. The MySQL demo has no outbound delivery, live automation execution, independent approval decisions, AI integrations or full administrative parity. Data is stored separately and is not automatically transferred back to PostgreSQL.
 
+The homepage opens a public, read-only synthetic demonstration by default. Use
+**Workspace sign in** to edit private demonstration records. Public records
+are stored separately and private edits and imports are never published.
+Set `BMC_PUBLIC_DEMO=false` and redeploy to restore the sign-in-first screen.
+
 ## Hostinger
 
 1. Open the Biozenta Node.js website dashboard, then **Databases**.

@@ -71,6 +71,7 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
       "create table if not exists bmc_demo_users (id int primary key auto_increment,email varchar(254) not null unique,secret text not null) engine=InnoDB default charset=utf8mb4",
       "create table if not exists bmc_demo_sessions (hash char(64) primary key,user_id int not null,expires datetime not null,foreign key(user_id) references bmc_demo_users(id)) engine=InnoDB",
       "create table if not exists bmc_demo_records (id bigint unsigned primary key auto_increment,kind varchar(32) not null,unique_key varchar(254),data longtext not null,created_at timestamp(3) default current_timestamp(3),updated_at timestamp(3) default current_timestamp(3) on update current_timestamp(3),unique key record_unique(kind,unique_key),key kind_idx(kind)) engine=InnoDB default charset=utf8mb4",
+      "create table if not exists bmc_demo_public_records (id bigint unsigned primary key auto_increment,seed_key varchar(100) not null unique,kind varchar(32) not null,data longtext not null,created_at timestamp(3) default current_timestamp(3)) engine=InnoDB default charset=utf8mb4",
       "create table if not exists bmc_demo_audit (id bigint unsigned primary key auto_increment,action varchar(200) not null,created_at timestamp(3) default current_timestamp(3)) engine=InnoDB"
     ]) await query(sql);
     const init = await pool.getConnection();
@@ -96,9 +97,7 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
         await init.commit();
       } catch(e) { await init.rollback(); throw e; }
     }
-    const count = await query("select count(*) as n from bmc_demo_records");
-    if (!Number(count[0].n)) {
-      const seed: [Kind,any][] = [
+    const seed: [Kind,any][] = [
         ["list",{name:"Clinicians"}],["list",{name:"Distributors"}],
         ["contact",{name:"Sample Clinician",email:"clinician@example.invalid",list:"Clinicians",description:"Synthetic demonstration record"}],
         ["contact",{name:"Sample Distributor",email:"distributor@example.invalid",list:"Distributors",description:"Synthetic demonstration record"}],
@@ -107,12 +106,30 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
         ["territory",{name:"Demo territory"}],
         ["campaign",{name:"Sample introduction",subject:"Product introduction",body:"Hello,\n\nThis is a demonstration draft.",list:"Clinicians",status:"Draft"}],
         ["deal",{name:"Sample institutional enquiry",stage:"Qualified",amount:25000}],
-        ["event",{name:"Sample planning review",date:new Date(Date.now()+86400000*2).toISOString(),status:"Open"}]
+        ["event",{name:"Sample planning review",date:new Date(Date.now()+86400000*2).toISOString(),status:"Open"}],
+        ["segment",{name:"Clinician audience",field:"list",value:"Clinicians"}],
+        ["workflow",{name:"New enquiry follow-up",nodes:[{type:"trigger",label:"New contact"},{type:"action",label:"Create follow-up"}],status:"Configured"}],
+        ["followup",{name:"Sample review follow-up",date:new Date(Date.now()+86400000*3).toISOString(),status:"Open"}]
       ];
+    const count = await query("select count(*) as n from bmc_demo_records");
+    if (!Number(count[0].n)) {
       await init.beginTransaction();
       try {
         for (const [kind,data] of seed) await init.execute("insert into bmc_demo_records(kind,unique_key,data) values(?,?,?)",
           [kind,kind==="contact"?data.email:kind==="list"?data.name.toLowerCase():null,JSON.stringify(data)]);
+        await init.commit();
+      } catch(e) { await init.rollback(); throw e; }
+    }
+    // Public records are a separate, curated synthetic snapshot. Private edits
+    // and imported contacts never become publicly visible.
+    if (process.env.BMC_PUBLIC_DEMO !== "false") {
+      await init.beginTransaction();
+      try {
+        for (let i=0;i<seed.length;i++) {
+          const [kind,data]=seed[i];
+          await init.execute("insert into bmc_demo_public_records(seed_key,kind,data) values(?,?,?) on duplicate key update seed_key=values(seed_key)",
+            [kind+":"+i,kind,JSON.stringify(data)]);
+        }
         await init.commit();
       } catch(e) { await init.rollback(); throw e; }
     }
@@ -131,6 +148,11 @@ export async function startMysqlDemo(url: string, origin: string, attach: (h: Re
       res.set("Cache-Control","no-store");
       if (req.method !== "GET" && (req.headers.origin !== origin || !req.is("application/json"))) return res.sendStatus(403);
       next();
+    });
+    app.get("/api/demo/public",async(_,res)=>{
+      if (process.env.BMC_PUBLIC_DEMO === "false") return res.json({enabled:false,records:[]});
+      const rows=await query("select id,kind,data,created_at as createdAt from bmc_demo_public_records order by id");
+      res.json({enabled:true,records:rows.map((r:any)=>({...r,id:Number(r.id),data:JSON.parse(r.data)}))});
     });
     const attempts = new Map<string,{n:number;until:number}>();
     app.post("/api/login",async(req,res)=>{
