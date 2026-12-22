@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { createServer, type RequestListener } from "node:http";
 import { start } from "./server";
 import { seedDemonstration } from "./demo-seed";
+import { startMysqlDemo } from "./mysql-demo";
 
 let startupStage = "PORT";
 let startupFailure = "";
@@ -18,6 +19,34 @@ async function run() {
   });
   // Hostinger requires a listener before database checks and migrations finish.
   listener.listen(port, "127.0.0.1");
+  const attach = (h: RequestListener) => { handler = h; };
+  const finish = (stop: () => Promise<void>) => {
+    for (const signal of ["SIGTERM", "SIGINT"] as const) {
+      process.once(signal, () => {
+        listener.close(() => { void stop().finally(() => process.exit(0)); });
+      });
+    }
+    console.log("Authenticated demonstration listening on loopback port " + port);
+  };
+  const mysqlUrl = env.BMC_MYSQL_URL || env.DATABASE_URL || "";
+  if (env.BMC_DB_DRIVER === "mysql" || (!env.BMC_DB_DRIVER && mysqlUrl.startsWith("mysql://"))) {
+    startupStage = "BMC_DEMO_DATABASE_CONFIRM";
+    if (env.BMC_DEMO_DATABASE_CONFIRM?.trim() !== "isolated") throw Error("Invalid demo confirmation");
+    startupStage = "BMC_ORIGIN";
+    const origin = (env.BMC_ORIGIN || "").trim();
+    if (!origin.startsWith("https://") && !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error("Invalid origin");
+    if (new URL(origin).origin !== origin) throw Error("Invalid origin");
+    startupStage = "ADMIN_EMAIL";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((env.ADMIN_EMAIL || "").trim())) throw Error("Invalid admin email");
+    startupStage = "ADMIN_PASSWORD";
+    if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 14) throw Error("Invalid admin password");
+    startupStage = "MYSQL_CONNECTION";
+    const url = mysqlUrl;
+    if (!url.startsWith("mysql://")) throw Error("Invalid MySQL URL");
+    const stop = await startMysqlDemo(url, origin, attach);
+    finish(stop);
+    return;
+  }
   startupStage = "BMC_DATABASE_URL";
   const rawUrl = (env.BMC_DATABASE_URL || "").trim()
     .replace(/^BMC_DATABASE_URL=/, "").replace(/^(['"])(.*)\1$/, "$2");
@@ -55,13 +84,8 @@ async function run() {
   env.BMC_DEMONSTRATION = "true";
   startupStage = "DATABASE_MIGRATIONS_OR_APPLICATION";
   const stop = await start(env.BMC_DATABASE_URL, port, seedDemonstration,
-    undefined, undefined, undefined, h => { handler = h; });
-  for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.once(signal, () => {
-      listener.close(() => { void stop().finally(() => process.exit(0)); });
-    });
-  }
-  console.log("Authenticated demonstration listening on loopback port " + port);
+    undefined, undefined, undefined, attach);
+  finish(stop);
 }
 run().catch((error: unknown) => {
   const references: Record<string, string> = {
@@ -69,6 +93,7 @@ run().catch((error: unknown) => {
     BMC_DEMO_DATABASE_CONFIRM: "BMC-02", BMC_ORIGIN: "BMC-03",
     ADMIN_EMAIL: "BMC-04", ADMIN_PASSWORD: "BMC-05",
     POSTGRES_CONNECTION: "BMC-06",
+    MYSQL_CONNECTION: "BMC-08",
     DATABASE_MIGRATIONS_OR_APPLICATION: "BMC-07",
   };
   startupFailure = references[startupStage] || "BMC-99";

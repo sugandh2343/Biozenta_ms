@@ -29,8 +29,10 @@
     "argon2": "^0.45.3",
     "bullmq": "^6.9.0",
     "csv-parse": "^7.0.3",
+    "esbuild": "0.28.2",
     "helmet": "^9.0.0",
     "lucide-react": "^1.94.0",
+    "mysql2": "^3.27.0",
     "nodemailer": "^10.6.10",
     "otpauth": "^9.6.0",
     "pg": "^8.23.1",
@@ -44,7 +46,6 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
-    "write-excel-file": "^4.1.21",
-    "esbuild": "0.28.2"
+    "write-excel-file": "^4.1.21"
   }
 }

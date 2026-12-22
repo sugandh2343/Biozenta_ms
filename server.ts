@@ -11,6 +11,7 @@ import argon from "argon2";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { RequestListener } from "node:http";
 @Module({})
 class App {}
@@ -55,7 +56,11 @@ export async function start(
     bodyParser: false,
   });
   const api: Express = app.getHttpAdapter().getInstance();
-  api.use(helmet(), express.static(process.env.BMC_ASSET_DIR || "dist"));
+  const assetRoot = resolve(process.env.BMC_ASSET_DIR || "dist");
+  api.use(helmet());
+  api.use("/assets", express.static(resolve(assetRoot, "assets"), { index: false }));
+  api.get("/", (_, res) => res.sendFile(resolve(assetRoot, "index.html")));
+  api.get("/capture.css", (_, res) => res.sendFile(resolve(assetRoot, "capture.css")));
   api.get("/ready", async (_, res) => {
     res.set("Cache-Control", "no-store");
     try {
