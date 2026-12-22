@@ -1,0 +1,4 @@
+alter table contacts add column if not exists merged_into int references contacts;
+create table if not exists contact_merges(source int primary key references contacts,target int references contacts,tenant uuid not null,actor int references users,reason text not null,created timestamptz default now());
+create table if not exists confirmations(submission int primary key references submissions,token_hash text unique not null,expires timestamptz not null,confirmed timestamptz);
+create or replace view segment_matches as select s.tenant,s.id segment,c.id contact from segments s join contacts c on c.tenant=s.tenant where c.merged_into is null and (s.bucket='' or c.bucket=s.bucket or s.bucket=any(c.lists)) and (s.domain='' or split_part(c.email,'@',2)=s.domain) and matches_rule(c,s.rules);

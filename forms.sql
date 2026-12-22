@@ -1,0 +1,2 @@
+create table if not exists lead_forms(id uuid primary key default gen_random_uuid(),tenant uuid not null,title text not null,description text not null,bucket text not null,notice text not null,active boolean not null default true,created timestamptz default now());
+create table if not exists submissions(id serial primary key,tenant uuid not null,form uuid references lead_forms,contact integer references contacts,consented boolean not null,submitted timestamptz default now(),unique(form,contact));

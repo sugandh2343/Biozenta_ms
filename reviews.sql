@@ -1,0 +1,2 @@
+alter table drafts add column if not exists last_editor integer references users;
+create table if not exists campaign_reviews(tenant uuid not null,draft int references drafts,revision int,requester int references users,reviewer int references users,decision text not null default 'pending',comment text,submitted timestamptz default now(),decided timestamptz,primary key(draft,revision));

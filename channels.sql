@@ -1,0 +1,4 @@
+create table if not exists destinations(
+id uuid primary key default gen_random_uuid(),tenant uuid not null,contact integer references contacts,channel text not null check(channel in ('sms','whatsapp','push')),address text not null,proof text not null,revoked boolean not null default false,unique(tenant,channel,address));
+create table if not exists channel_requests(
+id uuid primary key default gen_random_uuid(),tenant uuid not null,destination uuid references destinations,template text not null,parameters jsonb not null,author int references users,reviewer int references users,status text not null default 'pending',external_id text,created timestamptz default now(),updated timestamptz default now());

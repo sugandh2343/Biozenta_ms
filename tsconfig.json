@@ -1,0 +1,14 @@
+{
+  "exclude": ["node_modules", "dist", "staging-build", "release-candidate", "release-candidate-mobile"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "vite/client"]
+  }
+}

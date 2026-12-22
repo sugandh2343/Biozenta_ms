@@ -1,0 +1,2 @@
+create table if not exists ai_usage(tenant uuid,day date,requests integer not null default 0,primary key(tenant,day));
+create table if not exists ai_outputs(id serial primary key,tenant uuid not null,actor integer references users,kind text not null,model text not null,output text not null,created timestamptz default now());

@@ -1,0 +1,35 @@
+body {
+  background: #eff4f8;
+  color: #142e4d;
+  font: 16px/1.55 system-ui;
+}
+main {
+  max-width: 480px;
+  margin: 8vh auto;
+  background: white;
+  border-radius: 18px;
+  padding: 36px;
+  box-shadow: 0 14px 38px #0d284211;
+  overflow-wrap: anywhere;
+}
+small {
+  color: #08766e;
+  font-weight: 700;
+}
+input:not([type="checkbox"]),
+button {
+  display: block;
+  padding: 13px;
+  border: 1px solid #cad7e4;
+  border-radius: 8px;
+  font: inherit;
+  margin: 6px 0 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+button {
+  background: #08766e;
+  color: white;
+  cursor: pointer;
+  margin-top: 24px;
+}

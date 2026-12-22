@@ -1,0 +1,3 @@
+create table if not exists pipelines(id serial primary key,tenant uuid not null,label text not null,stages text[] not null,currency text not null,unique(tenant,label));
+create table if not exists deals(id serial primary key,tenant uuid not null,pipeline int references pipelines,contact int references contacts,owner int references users,title text not null,amount numeric(15,2) not null check(amount>=0),stage text not null,revision int default 1,created timestamptz default now());
+create table if not exists deal_history(id serial primary key,tenant uuid not null,deal int references deals,actor int references users,stage text not null,note text not null,created timestamptz default now());
