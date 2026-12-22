@@ -4,6 +4,8 @@ Use a dedicated Node.js 24 application host with a TLS reverse proxy and an isol
 
 From the application root, run `npm ci`, `npm run build` and `npm run demo`. The demo process binds to loopback on `PORT` (default 3100). Proxy the target HTTPS origin to that port. SQL migrations run at startup. The process requires a PostgreSQL URL and refuses an existing database that does not identify itself as the demonstration workspace.
 
+For a Node.js hosting build, set the root directory to `.`, build command to `npm run build`, and entry file to `server-entry.js`. The JavaScript entry point loads the TypeScript demonstration server. Deploy from the repository root with the SQL files present. Do not select `index.html` or the frontend `dist` directory as the server entry point.
+
 Set these values through the host's private environment or secret manager:
 
 | Variable | Value |

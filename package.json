@@ -2,13 +2,14 @@
   "name": "biozenta-marketing-saas-software",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server-entry.js",
   "scripts": {
     "test": "node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx verify.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx pilot.test.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx restore.test.ts",
     "build": "tsc && vite build",
     "worker": "tsx worker-main.ts",
-    "start": "tsx main.ts",
-    "demo": "tsx demo-host.ts"
+    "start": "node server-entry.js",
+    "start:standard": "tsx main.ts",
+    "demo": "node server-entry.js"
   },
   "keywords": [],
   "author": "",
