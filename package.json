@@ -4,7 +4,9 @@
   "description": "",
   "main": "server-entry.js",
   "scripts": {
-    "test": "node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx verify.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx pilot.test.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx restore.test.ts",
+    "test": "node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx verify.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx pilot.test.ts && node --liftoff-only --wasm-num-compilation-tasks=1 --v8-pool-size=1 --import tsx restore.test.ts && node --import tsx mysql-dashboard.test.ts && node --import tsx mysql-adapters.test.ts",
+    "test:mysql": "node mysql-demo.test.mjs",
+    "test:adapters": "node --import tsx mysql-adapters.test.ts",
     "build": "tsc && vite build && node prepare-server-entry.cjs",
     "worker": "tsx worker-main.ts",
     "start": "node server-entry.js",

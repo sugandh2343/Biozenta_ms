@@ -1,4 +1,20 @@
 # Development checkpoint
+
+## 22 December 2026 — next MySQL candidate
+
+The local candidate includes durable contact-triggered workflows, version-pinned execution, delays, retries, independent campaign and asset review, controlled communication queues, regional CRM restrictions, forms, attribution, reporting keys and organization status enforcement.
+
+The live site remains on commit `5d9719abe63cacb087275a88881b8d1b14c0563d`. Only public hosted access was checked. Hosted authenticated acceptance and restart verification require an authorized staging session and release environment. No deployment or push was performed.
+
+See `MYSQL_RELEASE_CANDIDATE.md` for setup and rollback, `RECOVERY_AUDIT.md` for the 26-phase matrix, and `PENDING_INTEGRATIONS.md` for external requirements. Release remains NO-GO pending target acceptance.
+
+## 22 December 2026 — current checkpoint
+
+Live remains on Hostinger commit `5d9719abe63cacb087275a88881b8d1b14c0563d`. The hosted application is the limited MySQL demo. Public desktop and mobile rendering and API readiness were checked. Authenticated hosted verification remains pending an authorized session.
+
+Local next candidate adds a persisted regional dataset and dashboard, email blocks and templates, review snapshots and suppressions, A/B assignments, workflow canvas and simulation history, and CRM scoring and linked follow-ups. See RECOVERY_AUDIT.md for the 26-phase matrix and TEST_REPORT.md for evidence. No push or deployment was made. Do not publish the candidate without a release decision.
+
+Resume with independent approval roles, asset storage, workflow execution and retries, provider integration, regional permissions and remaining requirements listed in PENDING_INTEGRATIONS.md.
 Development only. No external messages, DNS changes, credentials requested or deployment. Continuous development authorized. Read PROJECT_ROADMAP.md, TEST_REPORT.md, PENDING_INTEGRATIONS.md and DEPLOYMENT_GUIDE.md.
 Phases 1–2 have tested subsets. Phases 3–26 are In Progress. No whole-phase production acceptance. Build, npm test and isolated PostgreSQL 18 checks passed through migration 20. Append new SQL to migrate.ts and check-postgres.ps1. Never edit applied migrations.
 

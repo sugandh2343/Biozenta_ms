@@ -1,8 +1,14 @@
 # Hostinger MySQL demonstration
 
+The unreleased next candidate adds independent reviewer roles, durable internal workflow execution and controlled communication queues. See `MYSQL_RELEASE_CANDIDATE.md` for its configuration and rollback. The live version remains unchanged.
+
 The temporary MySQL/MariaDB mode provides a separate, authenticated demonstration workspace. It uses real database records for contacts, CSV import/export, lists, simple segments, campaign drafts and submission, workflow configuration, opportunities, business accounts, products, territories, calendar, follow-ups and record-based reports.
 
 The full PostgreSQL application remains available. The MySQL demo has no outbound delivery, live automation execution, independent approval decisions, AI integrations or full administrative parity. Data is stored separately and is not automatically transferred back to PostgreSQL.
+
+The local next candidate adds versioned synthetic regional records, date-filtered dashboard summaries, email block templates, desktop/mobile previews, demo review snapshots, A/B subject assignment, suppression, workflow canvas versions and simulation history. Campaign dates are planning records. Workflow simulations do not execute actions. Demo reviews use the same administrator and do not establish independent approval.
+
+Run `npm test` for the PostgreSQL-compatible regression suite and dashboard unit tests. Run `npm run build` and `npm run test:mysql` with `BMC_MYSQL_URL` pointing to a dedicated loopback database whose name ends in `_test`. The test creates and drops a uniquely named temporary database and requires Chrome.
 
 The homepage opens a public, read-only synthetic demonstration by default. Use
 **Workspace sign in** to edit private demonstration records. Public records

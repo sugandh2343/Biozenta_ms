@@ -14,5 +14,7 @@ responsive-screenshots/
 *.pfx
 .npmrc
 verification-screenshots/
+release-candidate-mysql/
+release-candidate-mysql.tar.gz
 flow.txt
 demo/

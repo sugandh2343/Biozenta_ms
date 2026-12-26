@@ -33,3 +33,11 @@ Migration 24 adds persisted visual workflow graphs and version snapshots. Added 
 ## Mobile acceptance update
 
 Migration 25 adds asset review records. Mobile navigation, touch editing, calendar views and responsive layouts are available in staging.
+# Unreleased local candidate
+
+Added persisted dashboard analytics and regional demo records, email template editing and review snapshots, workflow canvas and simulation history, CRM scoring and linked follow-ups. No live deployment was made.
+
+# Unreleased MySQL candidate
+
+Added durable workflow execution and recovery, independent campaign and asset review, controlled communication queues, regional restrictions, forms and attribution, reporting keys and organization status enforcement.
+

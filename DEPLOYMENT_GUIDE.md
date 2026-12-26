@@ -47,3 +47,13 @@ See RELEASE_NOTES.md for environment configuration, hosting requirements, backup
 ## Mobile acceptance update
 
 The current candidate is release-candidate-mobile. Run node responsive-check.mjs in the development repository after building staging-build. The script uses isolated in-memory data and local Chrome. Use check-postgres.ps1 -Port with an available local port for native checks.
+# Unreleased MySQL candidate
+
+Do not deploy without an approved release decision. The candidate creates additive demo tables and versioned synthetic seeds at startup. Before any future release, back up the isolated database, test migration and restore in staging, and verify the previous application against the upgraded schema. Rollback should restore the previous application and, if necessary, the database backup. Do not remove private records or reuse the public demo database for production.
+
+The MySQL candidate does not send messages or execute workflow actions. Provider setup and independent approval require separate acceptance.
+
+# Next MySQL candidate
+
+Use `MYSQL_RELEASE_CANDIDATE.md` for the candidate's environment configuration, additive migrations, backup and rollback. The hosted deployment has not been changed.
+

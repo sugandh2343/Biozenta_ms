@@ -1,4 +1,8 @@
 # Development progress
+
+## Next MySQL candidate
+
+Implemented durable workflow processing, independent campaign versions and reviews, controlled communications, regional CRM permissions, enterprise assets and forms, reporting keys, organization status and aggregate assistant contracts. See TEST_REPORT.md for local evidence and MYSQL_RELEASE_CANDIDATE.md for migration and rollback.
 1. Initialized NestJS with Express routes, React and embedded Postgres. Browser sign-in checks passed.
 2. Added tenant-filtered contacts, CSV and permanent suppression. Browser import and isolation checks passed.
 3. Built draft studio, previews and pilot outbox. SMTP path unverified.
@@ -33,3 +37,7 @@ Added visual graph editor, cycle validation, branch and delay execution, integra
 ## Mobile acceptance update
 
 Added responsive navigation drawer, profile menu, touch canvas controls, CRM list view, calendar month/week/agenda, mobile cards and lazy-loaded modules. Added independent asset link approval and migration 25.
+# 22 December 2026 — local development
+
+Added a versioned synthetic regional seed, date-filtered dashboard, email block templates and previews, review snapshots and suppression, deterministic A/B assignment, visual workflow editing and simulation history, and CRM scoring and linked follow-ups. Local build and regression evidence is in TEST_REPORT.md. Live deployment was left unchanged.
+

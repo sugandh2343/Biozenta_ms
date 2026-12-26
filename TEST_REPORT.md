@@ -1,4 +1,23 @@
 # Local verification
+
+## 22 December 2026 — next MySQL candidate
+
+- Production TypeScript/Vite build passed. MariaDB 11.4 isolated integration and Chrome tests passed.
+- Tested contact enrollment, branching, delayed jobs, pause, restart recovery, pinned versions, injected database failure/retry and exactly-once follow-up creation.
+- Tested separate administrator/reviewer access, self-approval denial, campaign supersession, asset review, regional denial and subscription suspension.
+- Tested email/SMS/WhatsApp test queues, signed callback deduplication, unsubscribe GET/POST, suppression and consent. HTTP adapter contracts used injected fixtures. No external messages were sent.
+- Tested form publishing and submissions, attribution, reporting key revocation and aggregate AI test summaries. Browser checked independent review and mobile canvas controls.
+- Authenticated Chrome passed 66 module/viewport overflow checks across 360, 390, 414, 768, 1024 and 1440 px. Full regression `npm test` passed.
+- Hosted public rendering was checked at 360, 390, 414, 768, 1024 and 1440 px. Initial browser-check 403 preceded successful application rendering. Readiness returned 204 and private access 401. Hosted authentication and restart were not tested.
+- MySQL 8, live provider delivery, production load, external security review and target restore remain unverified.
+
+## 22 December 2026 — next local candidate
+
+- Production TypeScript/Vite build passed. Existing full PGlite regression, pilot, browser and offline restore suites passed.
+- Isolated MariaDB and Chrome tests passed for public/private access, persisted dashboard aggregation, date validation, contact import, campaign review and suppression, workflow versions, simulation and pause/resume, CRM and calendar.
+- Chrome checked the local dashboard at 360, 390, 414, 768, 1024 and 1440 px. A touch-emulated 390 px session opened the workflow canvas and used zoom. Screenshots are in `verification-screenshots/`.
+- Hosted read-only Chrome checks at the same widths rendered the public workspace without page overflow or JavaScript errors. The initial navigation encountered a hosting browser-check 403. A separate HTTP fetch returned 200, readiness returned 204, and private records returned 401 without a session.
+- Hosted authenticated workflows, actual provider delivery, load testing and production restore remain unverified. No hosted data was changed.
 npm run build and npm test passed using Node 24, Chrome and fresh in-memory PGlite. Schema applied from schema.sql and outbox.sql.
 1. Valid and invalid login, reload, logout, expired session, missing origin and unauthenticated access passed. Organization management outstanding.
 2. Normalization, contact creation, suppression edit, CSV invalid/duplicate detection, persistent suppression on duplicate import, foreign tenant read exclusion and update rejection passed. Full import validation and consent history outstanding.

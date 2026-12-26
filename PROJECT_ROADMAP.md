@@ -1,5 +1,9 @@
 # Biozenta Marketing Cloud
 
+## Next local candidate
+
+The live MySQL demo remains on commit `5d9719abe63cacb087275a88881b8d1b14c0563d`. Dashboard, email, workflow and CRM subsets have advanced locally. The 26-phase acceptance matrix is maintained in RECOVERY_AUDIT.md. All phases retain their outstanding acceptance requirements.
+
 1. Authentication — Tested
 2. Contacts and consent — Tested
 3. Campaign dispatch — In Progress
